@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>MINDARY</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@500&family=Montserrat:wght@600&display=swap" rel="stylesheet">
+  <style>
+    .modal-entry {
+      animation: popIn 0.7s cubic-bezier(.68,-0.55,.27,1.55);
+    }
+    .modal-exit {
+      animation: fadeOutDown 0.5s cubic-bezier(.68,-0.55,.27,1.55);
+    }
+    @keyframes fadeOutDown {
+      0% {transform: translateY(0); opacity:1;}
+      100% {transform: translateY(60px); opacity:0;}
+    }
+    body {margin:0; font-family:'Segoe UI',sans-serif; background:linear-gradient(135deg,#f0f4f8,#e3f2fd); color:#333;}
+    header {background: linear-gradient(120deg, #fdfbf1, #fce4e4, #f8e3f9, #e3f4f9, #e8f9e3); color:#333; padding:40px 20px; text-align:center; position: relative;}
+      header h1 {
+        margin:0;
+        font-size: 2.8rem;
+        color: #4a6741;
+        font-family: 'Montserrat', sans-serif;
+        font-weight: 600;
+        letter-spacing: 1px;
+      }
+      .subtitle {
+        color: #4a6741;
+        font-size: 1.8rem;
+        margin-top: 15px;
+        font-family: 'Dancing Script', cursive;
+        font-weight: 500;
+        line-height: 1.2;
+      }
+      .subtitle span {
+        display: block;
+        font-family: 'Montserrat', sans-serif;
+        font-size: 2.2rem;
+        color: #2d5a27;
+        margin-top: 5px;
+        font-weight: 600;
+      }
+    .header-img {position: absolute; top: -170px; left: 50px; right: 70px; width: 330px; height: auto; transform: rotate(180deg); clip-path: inset(0 0 50% 0);}
+    nav {background:#333; padding:14px 0; display:flex; justify-content:center; gap:16px;}
+    nav button {background:#1976d2; color:white; border:none; padding:10px 18px; border-radius:10px; cursor:pointer; transition:0.3s;}
+    nav button:hover {background:#0d47a1;}
+  .container {max-width:1300px; margin:30px auto; padding:0 18px;}
+    .section {display:none; background:#fff; border-radius:14px; padding:26px; box-shadow:0 6px 18px rgba(0,0,0,0.08); margin-bottom:24px; animation:fadeIn 0.6s;}
+    .section.active {display:block;}
+    h2 {margin-top:0; color:#1a237e;}
+    @keyframes fadeIn {from{opacity:0; transform:translateY(10px);} to{opacity:1; transform:translateY(0);}}
+
+    /* Agenda */
+    .emotion-row {display:flex; gap:12px; margin-bottom:12px;}
+    .emotion-row button {flex:1; padding:12px; font-size:1rem; border:none; border-radius:8px; cursor:pointer; transition:0.3s; display:flex; align-items:center; justify-content:center; gap:6px;}
+    #btntristeza {background:#42a5f5; color:white;} #btntristeza:hover {background:#1565c0;}
+    #btnfelicidad {background:#FFD700; color:black;} #btnfelicidad:hover {background:#FFC000;}
+    textarea {width:100%; min-height:100px; margin:12px 0; border-radius:8px; border:1px solid #ccc; padding:10px;}
+    .save {background:#43a047; color:white; border:none; padding:10px 20px; border-radius:8px; cursor:pointer;}
+    .notes-list {margin-top:20px;}
+    .note {padding:12px; margin-bottom:10px; border-radius:10px; display:flex; justify-content:space-between; align-items:center; box-shadow:0 2px 6px rgba(0,0,0,0.05);}
+    .note.tristeza {border-left:6px solid #42a5f5;}
+    .note.felicidad {border-left:6px solid #FFD700;}
+    .note span {font-weight:bold;}
+    .note .emoji img {width:24px; height:24px; margin-right:6px; vertical-align:middle;}
+
+    /* Progreso */
+    #progressChart {background:#fff; border-radius:14px; padding:20px; box-shadow:0 6px 18px rgba(0,0,0,0.08);}
+
+    /* Juegos */
+    /* Animaciones para juegos nuevos */
+    .sonrisa-item {
+      opacity: 0;
+      transform: translateY(20px) scale(0.9);
+      transition: all 0.5s cubic-bezier(.68,-0.55,.27,1.55);
+    }
+    .sonrisa-item.animar-sonrisa {
+      opacity: 1;
+      transform: translateY(0) scale(1.05);
+      background: #fffbe7;
+      box-shadow: 0 2px 12px rgba(255,215,0,0.12);
+    }
+    #sonrisasList li {
+      margin-bottom: 8px;
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 1.1rem;
+      font-family: 'Montserrat', sans-serif;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+    }
+    #retoSonrisas .modal-content {
+      animation: popIn 0.7s cubic-bezier(.68,-0.55,.27,1.55);
+    }
+    #nubePensamientos .modal-content {
+      animation: fadeInUp 0.7s cubic-bezier(.68,-0.55,.27,1.55);
+    }
+    @keyframes popIn {
+      0% {transform: scale(0.7); opacity:0;}
+      80% {transform: scale(1.1); opacity:1;}
+      100% {transform: scale(1); opacity:1;}
+    }
+    @keyframes fadeInUp {
+      0% {transform: translateY(40px); opacity:0;}
+      80% {transform: translateY(-8px); opacity:1;}
+      100% {transform: translateY(0); opacity:1;}
+    }
+    .pensamiento-feedback {
+      display: block;
+      text-align: center;
+      color: #43a047;
+      font-size: 1.2rem;
+      margin-top: 10px;
+      animation: popIn 0.7s cubic-bezier(.68,-0.55,.27,1.55);
+    }
+  .game-container {background:transparent; padding:24px; border-radius:12px; margin:0 auto 30px auto; text-align:center;}
+  .apps-bg {background: linear-gradient(135deg, rgba(255,255,255,0.85), rgba(250,250,255,0.75)); border-radius:14px; padding:18px; box-shadow:0 8px 30px rgba(20,40,60,0.08); backdrop-filter: blur(6px);}
+  .apps-grid {display:flex; gap:20px; justify-content:center; margin-top:10px;}
+    .app-icon {width:120px; cursor:pointer; text-align:center; background:#fff; padding:10px; border-radius:20px; box-shadow:0 4px 10px rgba(0,0,0,0.1); transition:0.3s;}
+    .app-icon img {width:80px; height:80px; border-radius:16px;}
+    .app-icon img[alt="¿tristeza o felicidad?"] {width:90px; height:auto; margin: 20px auto;}
+    .app-icon p {margin-top:8px; font-weight:bold; color:#333;}
+    .app-icon:hover {transform:translateY(-5px); box-shadow:0 8px 20px rgba(0,0,0,0.15);}
+    .modal {display:none; position:fixed; z-index:1000; left:0; top:0; width:100%; height:100%; background:rgba(0,0,0,0.5); justify-content:center; align-items:center;}
+    .modal-content {background:#fff; padding:20px; border-radius:14px; max-width:500px; width:90%; position:relative; text-align:center; box-shadow:0 6px 18px rgba(0,0,0,0.2);}
+    .close {position:absolute; top:10px; right:14px; font-size:28px; font-weight:bold; cursor:pointer;}
+    .close:hover {color:#e63946;}
+    
+    /* Estilos para los botones del juego tristeza o felicidad */
+    .game-buttons {
+      display: flex;
+      gap: 20px;
+      justify-content: center;
+      margin: 20px 0;
+    }
+    .game-buttons button {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: 0.3s;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 1rem;
+    }
+    .game-buttons button img {
+      width: 30px;
+      height: 30px;
+    }
+    .game-buttons .tristeza {
+      background: #42a5f5;
+      color: white;
+    }
+    .game-buttons .felicidad {
+      background: #FFD700;
+      color: black;
+    }
+
+    /* Memoria */
+    .board {display:grid; grid-template-columns:repeat(4,100px); gap:15px; justify-content:center; margin:20px 0;}
+    .card {width:100px; height:100px; background:#1976d2; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:2rem; color:transparent; cursor:pointer; transition:0.3s;}
+    .card.flipped, .card.matched {background:#fff; border:2px solid #1976d2;}
+    .card img {width:60px; height:60px; display:none;}
+    .card.flipped img, .card.matched img {display:block;}
+
+    /* Respiración */
+    .breath-container {text-align:center; margin-top:10px;}
+    #breathCircle {width:180px; height:180px; border-radius:50%; margin:10px auto; background:#42a5f5; display:flex; justify-content:center; align-items:center; font-size:2rem; color:#fff; transition:0.5s;}
+    .breath-instruction {font-size:1.2rem; margin-top:12px;}
+    #startBreath {margin-top:15px;}
+  </style>
+</head>
+<body>
+<audio id="popSound" src="pop.mp3" preload="auto"></audio>
+<header>
+  <h1>MINDARY</h1>
+  <p class="subtitle">Enfocados en el manejo de<span>emociones</span></p>
+  <img src="triste.png" alt="triste" class="header-img">
+</header>
+
+<nav>
+  <button onclick="showSection('juegos')">🎮 Juegos</button>
+  <button onclick="showSection('agenda')">📓 Agenda</button>
+  <button onclick="showSection('progreso')">📊 Progreso</button>
+</nav>
+
+<div class="container">
+  <!-- Agenda -->
+  <section id="agenda" class="section active">
+    <h2>📖 Agenda de Emociones</h2>
+    <p>Cuéntame cómo te sentiste hoy:</p>
+    <div class="emotion-row">
+      <button id="btntristeza"><img src="triste.png" alt=> tristeza</button>
+      <button id="btnfelicidad"><img src="feliz.png" alt=> felicidad</button>
+    </div>
+    <textarea id="agendaText" placeholder="Describe qué sucedió y cómo lo manejaste"></textarea>
+    <br>
+    <button id="saveBtn" class="save">Guardar</button>
+    <h3 style="margin-top:20px">📝 Notas anteriores</h3>
+    <div id="notesList" class="notes-list"></div>
+  </section>
+
+  <!-- Progreso -->
+  <section id="progreso" class="section">
+    <h2>📊 Progreso Mensual</h2>
+    <canvas id="progressChart"></canvas>
+  </section>
+
+  <!-- Juegos -->
+  <section id="juegos" class="section">
+    <div class="game-container">
+      <h2>🎮 Juegos Disponibles</h2>
+        <div class="apps-bg">
+          <div class="apps-grid">
+            <div class="app-icon" onclick="openGame('game1')">
+              <img src="vs.png" alt="¿tristeza o felicidad?"> 
+              <p>¿tristeza o felicidad?</p>
+            </div>
+            <div class="app-icon" onclick="openGame('memory')">
+              <img src="memoria.png" alt="Juego de Memoria"> 
+              <p>Juego de Memoria</p>
+            </div>
+            <div class="app-icon" onclick="openGame('breath')">
+              <img src="respiracion.png" alt="Resptristezación"> 
+              <p>Respiración 4-7-8</p>
+            </div>
+            <div class="app-icon" onclick="openGame('retoSonrisas')">
+              <img src="feliz.png" alt="Reto de Sonrisas"> 
+              <p>Reto de Sonrisas</p>
+            </div>
+            <div class="app-icon" onclick="openGame('nubePensamientos')">
+              <img src="triste.png" alt="Nube de Pensamientos"> 
+              <p>Nube de Pensamientos</p>
+            </div>
+          </div>
+        </div>
+    </div>
+
+    <!-- Modal Juego 1: ¿tristeza o felicidad? -->
+    <div id="game1" class="modal">
+      <div class="modal-content">
+        <span class="close" onclick="closeGame('game1')">&times;</span>
+        <img src="vs.png" alt="versus" style="width: 80px; height: auto; margin: 10px auto; display: block;">
+        <h2>Juego: ¿tristeza o felicidad?</h2>
+        <p class="scenario" id="scenario">Cargando...</p>
+        <div class="game-buttons">
+          <button class="tristeza" onclick="answer('tristeza')"><img src="triste.png" alt="tristeza"> tristeza</button>
+          <button class="felicidad" onclick="answer('felicidad')"><img src="feliz.png" alt="felicidad"> felicidad</button>
+        </div>
+        <p id="result"></p>
+        <button id="reiniciarGame1" class="save" style="display:none; margin-top:15px;">🔄 Repetir</button>
+      </div>
+    </div>
+
+    <!-- Modal Juego Memoria -->
+    <div id="memory" class="modal">
+      <div class="modal-content">
+        <span class="close" onclick="closeGame('memory')">&times;</span>
+        <h2>Juego de Memoria</h2>
+        <div id="game-board" class="board"></div>
+        <p id="message"></p>
+        <button id="reiniciarMemory" class="save" style="display:none; margin-top:15px;">🔄 Repetir</button>
+      </div>
+    </div>
+
+    <!-- Modal Resptristezación -->
+    <div id="breath" class="modal">
+      <div class="modal-content">
+        <span class="close" onclick="closeGame('breath')">&times;</span>
+        <h2>Respiración 4-7-8</h2>
+        <div class="breath-container">
+          <div id="countdownStart" style="font-size:2rem; margin-bottom:10px;"></div>
+          <div id="breathCircle">0</div>
+          <div class="breath-instruction" id="breathInstruction">Presiona "Empezamos"</div>
+          <button id="startBreath" class="save">Empezamos</button>
+          <button id="restartBreath" class="save" style="display:none; margin-top:10px;">🔄 Repetir</button>
+        </div>
+      </div>
+    </div>
+    <!-- Modal Reto de Sonrisas -->
+    <div id="retoSonrisas" class="modal">
+      <div class="modal-content">
+        <span class="close" onclick="closeGame('retoSonrisas')">&times;</span>
+        <h2>Reto de Sonrisas</h2>
+        <p>Escribe o selecciona tres cosas que te hacen sonreír hoy:</p>
+        <ul id="sonrisasList" style="list-style:none; padding:0; margin-bottom:10px;"></ul>
+        <input type="text" id="nuevaSonrisa" placeholder="Agrega tu motivo de felicidad" style="width:80%; padding:8px; border-radius:8px; border:1px solid #ccc;">
+        <button onclick="agregarSonrisa()" class="save" style="margin-top:8px;">Agregar</button>
+      </div>
+    </div>
+    <!-- Modal Nube de Pensamientos -->
+    <div id="nubePensamientos" class="modal">
+      <div class="modal-content">
+        <span class="close" onclick="closeGame('nubePensamientos')">&times;</span>
+        <h2>Nube de Pensamientos</h2>
+        <p>Escribe un pensamiento triste y luego transfórmalo en algo positivo:</p>
+        <textarea id="pensamientoTriste" placeholder="Escribe tu pensamiento triste" style="width:80%; min-height:60px; border-radius:8px; border:1px solid #ccc; margin-bottom:10px;"></textarea>
+        <textarea id="pensamientoPositivo" placeholder="Transforma tu pensamiento en algo positivo" style="width:80%; min-height:60px; border-radius:8px; border:1px solid #ccc;"></textarea>
+        <button onclick="guardarPensamiento()" class="save" style="margin-top:8px;">Guardar</button>
+      </div>
+    </div>
+
+  </section>
+</div>
+
+
+
+<script>
+  // Cambiar secciones
+  function showSection(id){
+    document.querySelectorAll(".section").forEach(s=>s.classList.remove("active"));
+    document.getElementById(id).classList.add("active");
+    if(id==="progreso") renderChart();
+  }
+
+  // Agenda
+  let selectedEmotion="";
+  const agendaText=document.getElementById("agendaText");
+  const saveBtn=document.getElementById("saveBtn");
+
+  document.getElementById("btntristeza").onclick = () => {
+    selectedEmotion="tristeza";
+    agendaText.style.background="rgba(66,165,245,0.3)";
+    saveBtn.style.background="#42a5f5";
+  };
+  document.getElementById("btnfelicidad").onclick = () => {
+    selectedEmotion="felicidad";
+    agendaText.style.background="rgba(255,215,0,0.3)";
+    saveBtn.style.background="#FFD700";
+  };
+
+  saveBtn.onclick = () => {
+    const text = agendaText.value;
+    if(!selectedEmotion || !text.trim()) return;
+    const date=new Date().toLocaleDateString();
+    const note={emotion:selectedEmotion, text, date};
+    let notes=JSON.parse(localStorage.getItem("notes")||"[]");
+    notes.push(note);
+    localStorage.setItem("notes",JSON.stringify(notes));
+    agendaText.value="";
+    selectedEmotion="";
+    agendaText.style.background="#fff";
+    saveBtn.style.background="#43a047";
+    loadNotes();
+  };
+
+  const emotionImages={tristeza:"triste.png", felicidad:"feliz.png"};
+  function loadNotes(){
+    const notes=JSON.parse(localStorage.getItem("notes")||"[]");
+    const list=document.getElementById("notesList");
+    list.innerHTML="";
+    notes.forEach(n=>{
+      const div=document.createElement("div");
+      div.className="note "+(n.emotion==="tristeza"?"tristeza":"felicidad");
+      div.style.background=n.emotion==="tristeza"?"rgba(66,165,245,0.2)":"rgba(255,215,0,0.2)";
+      div.innerHTML=`<div><span>${n.date}</span><br>${n.text}</div>
+                     <div class="emoji"><img src="${emotionImages[n.emotion]}" alt="${n.emotion}"> ${n.emotion}</div>`;
+      list.appendChild(div);
+    });
+  }
+  loadNotes();
+
+  // Progreso
+  let chart;
+  function renderChart(){
+    const notes=JSON.parse(localStorage.getItem("notes")||"[]");
+    let tristeza=0, felicidad=0;
+    notes.forEach(n=>{if(n.emotion==="tristeza") tristeza++; if(n.emotion==="felicidad") felicidad++;});
+    const ctx=document.getElementById("progressChart").getContext("2d");
+    if(chart) chart.destroy();
+    chart=new Chart(ctx,{
+      type:"bar",
+      data:{labels:["tristeza","felicidad"],datasets:[{label:"Emociones registradas",data:[tristeza,felicidad], backgroundColor:["rgba(66,165,245,0.7)","rgba(255,215,0,0.7)"], borderColor:["#42a5f5","#FFD700"],borderWidth:2}]},
+      options:{plugins:{legend:{labels:{font:{size:14},color:"#333"}}}, scales:{y:{beginAtZero:true,ticks:{stepSize:1}}}}
+    });
+  }
+
+  // Juego 1 - tristeza o felicidad
+  const scenarios=[
+    {text:"Tu mejor amigo te da un abrazo cuando estás mal.",answer:"felicidad"},
+    {text:"Sacaste una mala calificación en el examen.",answer:"tristeza"},
+    {text:"Tu familia organiza una fiesta sorpresa para ti.",answer:"felicidad"},
+    {text:"Tu mascota está enferma y no quiere comer.",answer:"tristeza"},
+    {text:"Ganas el primer lugar en la competencia.",answer:"felicidad"},
+    {text:"Se pierde tu juguete favorito.",answer:"tristeza"},
+    {text:"Compartes tu merienda con un amigo que lo necesita.",answer:"felicidad"},
+    {text:"Tu mejor amigo se muda a otra ciudad.",answer:"tristeza"}
+  ];
+  let index=0;
+  function loadScenario(){
+    if(index<scenarios.length){
+      document.getElementById("scenario").textContent=scenarios[index].text;
+      document.getElementById("result").textContent="";
+    }else{
+      document.getElementById("scenario").textContent="🎉 ¡Juego terminado!";
+      document.getElementById("result").textContent="";
+      document.getElementById("reiniciarGame1").style.display="block";
+    }
+  }
+  function answer(choice){
+    if(index<scenarios.length){
+      if(choice===scenarios[index].answer){
+        document.getElementById("result").textContent="✅ ¡Correcto!";
+        document.getElementById("result").style.color="green";
+        setTimeout(()=>{index++; loadScenario();},800);
+      }else{
+        document.getElementById("result").textContent="❌ Incorrecto";
+        document.getElementById("result").style.color="red";
+      }
+    }
+  }
+  document.getElementById("reiniciarGame1").onclick=()=>{
+    index=0;
+    document.getElementById("reiniciarGame1").style.display="none";
+    loadScenario();
+  }
+  loadScenario();
+
+  // Juego Memoria
+  const emotions=[{img:"triste.png",name:"tristeza"},{img:"feliz.png",name:"felicidad"}];
+  let cards=[],flipped=[],lockBoard=false;
+  function startGame(){
+    const board=document.getElementById("game-board");
+    board.innerHTML="";
+    cards=[...emotions,...emotions,...emotions,...emotions].sort(()=>0.5-Math.random());
+    cards.forEach((c,i)=>{
+      const d=document.createElement("div");
+      d.classList.add("card"); d.dataset.index=i;
+      d.innerHTML = `<img src="${c.img}" alt="${c.name}">`;
+      d.addEventListener("click",flipCard);
+      board.appendChild(d);
+    });
+    document.getElementById("reiniciarMemory").style.display="none";
+  }
+  function flipCard(){
+    if(lockBoard) return;
+    if(this.classList.contains("flipped")||this.classList.contains("matched")) return;
+    this.classList.add("flipped");
+    flipped.push(this);
+    if(flipped.length===2){lockBoard=true; setTimeout(checkMatch,800);}
+  }
+  function checkMatch(){
+    const [f,s] = flipped;
+    if(cards[f.dataset.index].name===cards[s.dataset.index].name){
+      f.classList.add("matched"); s.classList.add("matched");
+      if(document.querySelectorAll(".card.matched").length===cards.length){
+        document.getElementById("reiniciarMemory").style.display="block";
+      }
+    }else{f.classList.remove("flipped"); s.classList.remove("flipped");}
+    flipped=[]; lockBoard=false;
+  }
+  document.getElementById("reiniciarMemory").onclick=startGame;
+  startGame();
+
+  // Juegos modales
+  function playPop() {
+    const pop = document.getElementById("popSound");
+    if (pop) { pop.currentTime = 0; pop.play(); }
+  }
+  function openGame(id){
+    document.getElementById(id).style.display="flex";
+    document.getElementById(id).querySelector('.modal-content').classList.remove('modal-exit');
+    document.getElementById(id).querySelector('.modal-content').classList.add('modal-entry');
+    playPop();
+    // Custom event for show (for Reto de Sonrisas)
+    const evt = new Event('show');
+    document.getElementById(id).dispatchEvent(evt);
+  }
+  function closeGame(id){
+    const modal = document.getElementById(id);
+    const content = modal.querySelector('.modal-content');
+    content.classList.remove('modal-entry');
+    content.classList.add('modal-exit');
+    playPop();
+    setTimeout(() => { modal.style.display = "none"; }, 500);
+  }
+
+  // Resptristezación 4-7-8
+  const breathCircle=document.getElementById("breathCircle");
+  const breathInstruction=document.getElementById("breathInstruction");
+  const startBreath=document.getElementById("startBreath");
+  const restartBreath=document.getElementById("restartBreath");
+  const countdownStart=document.getElementById("countdownStart");
+  let breathInterval, breathCycle=0;
+
+  function startBreathingGame(){
+    startBreath.style.display="none";
+    countdownStart.textContent="Empezamos en: 5";
+    let countdown=5;
+    const cInterval=setInterval(()=>{
+      countdown--;
+      countdownStart.textContent="Empezamos en: "+countdown;
+      if(countdown===0){
+        clearInterval(cInterval);
+        countdownStart.textContent="";
+        breathCycle=0;
+        startBreathCycle();
+      }
+    },1000);
+  }
+
+  function startBreathCycle(){
+    const sequence=[{text:"Inhala",sec:4,color:"#42a5f5"},{text:"Mantén",sec:7,color:"#1565c0"},{text:"Exhala",sec:8,color:"#42a5f5"}];
+    if(breathCycle>=3){
+      breathInstruction.textContent="🎉 ¡Listo!";
+      breathCircle.textContent="0";
+      restartBreath.style.display="block";
+      return;
+    }
+    let step=0;
+    function nextStep(){
+      if(step<sequence.length){
+        breathInstruction.textContent=sequence[step].text;
+        let t=sequence[step].sec;
+        breathCircle.textContent=t;
+        breathCircle.style.background=sequence[step].color;
+        breathInterval=setInterval(()=>{
+          t--;
+          breathCircle.textContent=t;
+          if(t<=0){
+            clearInterval(breathInterval);
+            step++;
+            nextStep();
+          }
+        },1000);
+      }else{
+        breathCycle++;
+        startBreathCycle();
+      }
+    }
+    nextStep();
+  }
+
+  startBreath.onclick=startBreathingGame;
+  restartBreath.onclick=()=>{
+    restartBreath.style.display="none";
+    startBreath.style.display="block";
+    breathCircle.textContent="0";
+    breathInstruction.textContent="Presiona 'Empezamos'";
+  }  
+    // Reto de Sonrisas
+    let sonrisasUsuario = [];
+    function mostrarSonrisas() {
+      const ul = document.getElementById("sonrisasList");
+      ul.innerHTML = "";
+      sonrisasUsuario.forEach((s, i) => {
+        const li = document.createElement("li");
+        li.textContent = s;
+        li.className = "sonrisa-item";
+        ul.appendChild(li);
+        // Animación de entrada
+        setTimeout(() => { li.classList.add("animar-sonrisa"); }, 50);
+      });
+    }
+    function agregarSonrisa() {
+      const input = document.getElementById("nuevaSonrisa");
+      if (input.value.trim()) {
+        sonrisasUsuario.push(input.value.trim());
+        mostrarSonrisas();
+        input.value = "";
+        playPop();
+        if (sonrisasUsuario.length === 3) {
+          setTimeout(() => {
+            sonrisasUsuario = [];
+            mostrarSonrisas();
+            mostrarMotivacion();
+          }, 700);
+        }
+      }
+    }
+    function mostrarMotivacion() {
+      let msg = document.getElementById("motivacionSonrisa");
+      if (!msg) {
+        msg = document.createElement("span");
+        msg.id = "motivacionSonrisa";
+        msg.className = "pensamiento-feedback";
+        document.querySelector("#retoSonrisas .modal-content").appendChild(msg);
+      }
+      msg.textContent = "¡Genial! Tu sonrisa ilumina el día 🌞😁";
+      msg.style.display = "block";
+      playPop();
+      setTimeout(() => { msg.style.display = "none"; }, 2200);
+    }
+    document.getElementById("retoSonrisas").addEventListener("show", mostrarSonrisas);
+  
+    // Nube de Pensamientos
+    function guardarPensamiento() {
+      const triste = document.getElementById("pensamientoTriste").value.trim();
+      const positivo = document.getElementById("pensamientoPositivo").value.trim();
+      let feedback = document.getElementById("pensamientoFeedback");
+      if (!feedback) {
+        feedback = document.createElement("span");
+        feedback.id = "pensamientoFeedback";
+        feedback.className = "pensamiento-feedback";
+        document.querySelector("#nubePensamientos .modal-content").appendChild(feedback);
+      }
+      if (triste && positivo) {
+        feedback.textContent = "¡Bien hecho! Has transformado tu pensamiento triste en uno positivo.";
+        document.getElementById("pensamientoTriste").value = "";
+        document.getElementById("pensamientoPositivo").value = "";
+        feedback.style.display = "block";
+        setTimeout(() => { feedback.style.display = "none"; }, 2200);
+      } else {
+        feedback.textContent = "Por favor, escribe ambos pensamientos.";
+        feedback.style.display = "block";
+        setTimeout(() => { feedback.style.display = "none"; }, 1800);
+      }
+    }
+
+</script>
+</body>
+</html>
